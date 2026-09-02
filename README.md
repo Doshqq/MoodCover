@@ -1,93 +1,331 @@
-# Homework 4 - Mood Cover
+# Проект 4. MoodCover
 
-Генератор PNG-фонов на основе fractal flame и Chaos Game. Сначала создаётся последовательный рендерер, затем — параллельная версия и benchmark.
+Генератор атмосферных PNG-изображений на основе алгоритма **fractal flame**
+и идеи **Chaos Game**. Такие картинки музыкальный сервис мог бы использовать
+для обложек плейлистов или экрана «сейчас играет»:
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.education.tbank.ru/t-academy-2026/java/templates/homework-4-mood-cover.git
-git branch -M master
-git push -uf origin master
+```text
+mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output result.png
 ```
 
-## Integrate with your tools
+Сначала делается однопоточный рендерер, который по конфигу рисует изображение.
+Затем многопоточная версия и benchmark, который честно показывает, насколько
+она быстрее.
 
-* [Set up project integrations](https://gitlab.education.tbank.ru/t-academy-2026/java/templates/homework-4-mood-cover/-/settings/integrations)
+Главное в этом проекте — не картинки, а **многопоточность на честной задаче**.
+Генерация упирается в процессор: сделать корректную однопоточную версию,
+распараллелить её без гонок и, самое важное, **измерить** результат.
 
-## Collaborate with your team
+Статья про алгоритм: <https://flam3.com/flame_draves.pdf>
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Задание разбито на три merge request'а. Делай их по очереди.
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## MR1 — Однопоточный рендерер
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+- генерация точек через Chaos Game;
+- аффинные преобразования;
+- **минимум 4 нелинейные трансформации** на выбор: `linear`, `sinusoidal`,
+  `spherical`, `swirl`, `horseshoe`, `polar`, `heart`, `disk`, ...;
+- цветная генерация, накопление попаданий в пиксели;
+- сохранение в PNG.
 
-***
+```text
+render(config, random) -> Image
+```
 
-# Editing this README
+Аффинное преобразование — шесть чисел `a,b,c,d,e,f`:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```text
+xNew = a * x + b * y + c
+yNew = d * x + e * y + f
+```
 
-## Suggestions for a good README
+Инварианты: `width > 0`, `height > 0`, `iterationCount > 0`, output
+заканчивается на `.png`, трансформации не пусты, веса положительны, результат
+воспроизводим по `seed`.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+PNG пишется стандартным `javax.imageio.ImageIO` — отдельная библиотека
+не нужна.
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## MR2 — CLI, конфиг, пресеты
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Параметры берутся из трёх источников, **приоритет: CLI → JSON-конфиг → дефолты**.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```text
+mood-cover --seed 32 --iterations 5000 --functions swirl:1.0,horseshoe:0.8 --threads 1 --output result.png
+mood-cover --config config.json
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+CLI-параметры: `--width`, `--height`, `--iterations`, `--output`, `--threads`,
+`--seed`, `--functions`, `--affine-params`, `--config`, `--preset`, `--palette`.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+- **пресеты настроения** (`chill`, `energy`, `focus`, `party`) задают набор
+  трансформаций, палитру, итерации, размеры;
+- **палитры**: `warm`, `cold`, `neon`, `pastel`, `mono`;
+- расширенная валидация с понятными ошибками
+  (`Error: unknown transformation: spiral`);
+- логирование прогресса в адекватном количестве — не по строчке на точку.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Дефолты: `1920x1080`, `iterations = 2500`, `threads = 1`, `seed = 5`,
+`preset = chill`, `palette = warm`, `output = result.png`.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Пример конфига лежит в `config/chill.example.json`.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+---
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## MR3 — Многопоточность и benchmark
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+- параметр `--threads`, корректное объединение результатов потоков;
+- **отсутствие race condition.** Рекомендация: у каждого потока свой локальный
+  буфер, слияние в конце, без общей записи. Тогда гонок не будет в принципе,
+  а не «скорее всего»;
+- benchmark-режим со сравнением 1, 2, 4 и 8 потоков:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```text
+mood-cover benchmark --config config.json --threads 1,2,4,8 --output benchmark.md
+```
 
-## License
-For open source projects, say how it is licensed.
+Отчёт (Markdown, JSON или текст) содержит конфиг, seed, время для каждого числа
+потоков, ускорение относительно одного потока и путь к PNG:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```text
+| Threads | Time ms | Speedup |
+| 1       | 8200    | 1.00    |
+| 4       | 2900    | 2.83    |
+```
+
+**Честная оговорка.** Многопоточная версия не обязана давать пиксель-в-пиксель
+тот же PNG, что однопоточная, если порядок генерации точек другой. Но при
+одинаковых конфиге, seed **и числе потоков** результат обязан быть
+воспроизводимым.
+
+И не жди ускорения на маленьком числе итераций: запуск потоков тоже стоит
+времени, и на короткой задаче многопоточная версия может оказаться медленнее.
+Это нормальный результат, его нужно просто честно показать в отчёте.
+
+---
+
+## Обязательные тесты
+
+Заготовки лежат в `src/test/java/academy/moodcover/mandatory/`, разложены
+по merge request'ам. Реализовать нужно все.
+
+| Область | Что проверяем |
+|---|---|
+| Валидация | `width/height/iterations/threads <= 0`, пустые functions, unknown function, output без `.png` → ошибка |
+| Seed | одинаковый конфиг + seed + потоки → одинаковый результат; разный seed → разный |
+| Аффинное преобразование | формула на заранее известных числах |
+| Трансформации | каждая реализованная — на фиксированной точке с посчитанным вручную ожиданием |
+| CLI и JSON | параметры читаются; невалидный JSON отклоняется; дефолты заполняют пропуски |
+| Приоритет | JSON `threads=2` + CLI `--threads 4` → `threads = 4` |
+| PNG | файл создан, не пуст, размер соответствует конфигу |
+| Многопоточность | `threads = 2, 4` завершаются успешно, ненулевые пиксели, нет исключений конкурентного доступа |
+| Benchmark | отчёт создан, есть строки для 1/2/4/8 потоков, время и speedup указаны |
+
+Каждая заготовка выглядит так:
+
+```java
+@Test
+@Disabled("MR1: реализуй тест и удали эту строку")
+@DisplayName("Аффинное преобразование считается по формуле на известных числах")
+void affineTransformMatchesFormula() {
+    fail("Тест не реализован");
+}
+```
+
+Удали строку `@Disabled(...)` и замени `fail(...)` на настоящую проверку.
+Названия методов и `@DisplayName` менять не нужно — по ним ментор сверяется
+с требованиями. Свои тесты добавлять можно и нужно, удалять обязательные — нет.
+
+Ожидаемые значения для трансформаций считай **вручную, на бумаге**, а не
+«как получилось у программы»: иначе тест зафиксирует ошибку, а не формулу.
+
+`@Disabled` означает «пропущен», а не «упал», поэтому сборка зелёная с самого
+начала: иначе на MR1 всё было бы красным из-за тестов MR3, и стало бы непонятно,
+сломал ты что-то или нет.
+
+---
+
+## Баллы
+
+| За что | Баллы |
+|---|---|
+| MR1: однопоточный рендерер, 4 трансформации, PNG, seed | 30 |
+| MR2: CLI, JSON-конфиг, пресеты, палитры, валидация | 23 |
+| MR3: многопоточность, benchmark, отчёт, нет race condition | 30 |
+| Обязательные тесты | 14 |
+| README | 3 |
+| **Итого база** | **100** |
+
+**Бонусы (до 25):** 5 и более трансформаций (5), gamma correction (5),
+symmetry level (5), batch-генерация нескольких изображений (4),
+HTML-отчёт benchmark (3), публикация удачного результата
+с параметрами генерации (3).
+
+**Максимум: 125.**
+
+---
+
+## Что делать НЕ нужно
+
+GUI, веб-сервис, база данных, редактор изображений, интерактивная настройка
+в реальном времени, фотореалистичность, все известные flame-трансформации,
+гарантия ускорения на маленьком числе итераций.
+
+---
+
+# Работа с шаблоном
+
+## Что установить
+
+Нужен только **JDK 21 или новее** и любая свежая IntelliJ IDEA
+(Community Edition хватает). Gradle ставить не нужно — в проекте лежит
+`gradlew`, он скачает нужную версию сам.
+
+Проверить версию Java: `java -version`. Если она ниже 21, сборка остановится
+с понятным сообщением.
+
+## Запуск
+
+```bash
+# Linux и macOS
+./gradlew build
+./gradlew run
+
+# Windows
+.\gradlew.bat build
+.\gradlew.bat run
+```
+
+Первая сборка занимает пару минут — Gradle качает себя и зависимости.
+Дальше секунды.
+
+Дальше в README команды написаны как `./gradlew`. На Windows подставляй
+`.\gradlew.bat`.
+
+## Команды
+
+| Команда | Что делает |
+|---|---|
+| `./gradlew run --args="..."` | Запустить с аргументами |
+| `./gradlew test` | Прогнать тесты |
+| `./gradlew check` | Тесты и линтеры — то же, что проверяет CI |
+| `./gradlew spotlessApply` | Отформатировать код |
+| `./gradlew clean` | Удалить результаты сборки |
+
+Примеры:
+
+```bash
+./gradlew run --args="--seed 42 --iterations 5000 --output result.png"
+./gradlew run --args="--config config/chill.example.json"
+```
+
+## Настройка IDEA
+
+1. Открыть папку проекта — Gradle подхватится сам.
+2. **Settings → Build Tools → Gradle → Gradle JVM** — выбрать JDK 21+.
+3. **Settings → Build Tools → Gradle → Run tests using → Gradle.**
+
+Третий пункт обязателен: часть тестов запускает программу отдельным процессом
+и получает нужные параметры от Gradle.
+
+## Что уже готово в шаблоне
+
+| Что | Где |
+|---|---|
+| Пример конфига с пресетом и аффинными коэффициентами | `config/chill.example.json` |
+| Заготовки обязательных тестов | `src/test/java/.../mandatory/` |
+| `CliRunner` — запускает программу из теста | `src/test/java/.../support/` |
+| Настроенные линтеры и CI | `config/`, `.gitlab-ci.yml` |
+| Шаблоны описаний merge request'ов | `.gitlab/merge_request_templates/` |
+
+Свои классы складывай в `src/main/java/academy/moodcover/`. Как разложить
+их по пакетам — решать тебе, это часть задания.
+
+## Проверка кода
+
+```bash
+./gradlew check
+```
+
+Ровно эту команду запускает CI. Работают четыре инструмента:
+
+- **Spotless** — форматирование. Руками отступы не правь, запусти
+  `./gradlew spotlessApply`, и он всё сделает сам.
+- **Checkstyle** — именование, структура, типичные ошибки. Отчёт:
+  `build/reports/checkstyle/main.html`
+- **SpotBugs** — настоящие баги, в том числе часть проблем с многопоточностью.
+  Отчёт: `build/reports/spotbugs/main.html`
+- **JaCoCo** — покрытие тестами. Отчёт:
+  `build/reports/jacoco/test/html/index.html`
+
+Если правило мешает в конкретном месте, подави его точечно —
+`@SuppressWarnings("checkstyle:MagicNumber")` — но не отключай в конфиге:
+такая правка видна в merge request'е, и ментор о ней спросит.
+
+## Библиотеки
+
+Все одобренные библиотеки перечислены в `gradle/libs.versions.toml`.
+Чтобы подключить, добавь строку в `dependencies` в `build.gradle.kts`:
+
+```kotlin
+implementation(libs.picocli)
+```
+
+Версию указывать не нужно.
+
+Уже подключены: **picocli** (разбор аргументов), **Jackson** (JSON-конфиг),
+**SLF4J + Logback** (логирование), **JUnit 5 + AssertJ** (тесты).
+
+Библиотека для работы с изображениями не нужна: `javax.imageio.ImageIO`
+входит в стандартную библиотеку и умеет писать PNG. Для многопоточности тоже
+ничего искать не надо — `ExecutorService` и `java.util.concurrent` уже есть.
+
+**Добавлять библиотеки, которых нет в каталоге, — только по согласованию
+с ментором.**
+
+## Как сдавать
+
+Три merge request'а, по одному на этап. При создании MR выбери шаблон описания
+в списке **Description → Choose a template** — там уже готов чеклист.
+
+Перед отправкой прогони у себя:
+
+```bash
+./gradlew spotlessApply check
+```
+
+К MR3 приложи пример получившегося PNG. Если реализовал что-то из бонусов —
+перечисли это в описании MR, иначе баллы не начислятся.
+
+## Если что-то не работает
+
+**Ошибка про версию Java.** Стоит JDK старее 21. IDEA использует свой JDK
+из настроек Gradle, а не тот, что в `JAVA_HOME`.
+
+**`./gradlew: Permission denied`** (Linux, macOS) — `chmod +x ./gradlew`
+
+**Многопоточная версия медленнее однопоточной.** На маленьком числе итераций
+это ожидаемо. Прогони benchmark на 1–2 миллионах итераций.
+
+**Результат отличается от запуска к запуску при одном seed.** Скорее всего,
+потоки пишут в общий буфер, и порядок операций плавает. Дай каждому потоку
+свой буфер и объедини их в конце.
+
+**Кракозябры вместо русских букв в консоли Windows.** В `cmd` выполни
+`chcp 65001` перед запуском, в PowerShell —
+`[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`.
+В IDEA такой проблемы нет.
+
+**Тест падает с «Не задано системное свойство academy.cli.classpath».**
+Тест запущен в обход Gradle — включи в IDEA
+**Settings → Build Tools → Gradle → Run tests using → Gradle**.
+
+**Spotless ругается, а что не так — непонятно.** Не разбирайся, запусти
+`./gradlew spotlessApply`.
+
+**Что-то другое.** Приложи к вопросу вывод `./gradlew check --stacktrace`.
