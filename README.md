@@ -43,3 +43,10 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 
 **Этот файл — твой.** Опиши здесь, что получилось, как это запускать и какие
 решения ты принял. Обновление README входит в чеклист каждого merge request'а.
+
+## MR1
+
+- Однопоточный пайплайн
+- **CLI:** `Main` только запускает `CommandLineArgs`; опции `--width`, `--height`, `--iterations`, `--samples`, `--seed`, `--output`, плюс `--help/--version`.
+- **Детерминизм:** один `SplittableRandom(seed)` задаёт и генерацию transforms, и Chaos Game; без `--seed` seed случайный и печатается в stdout.
+- **Рендер:** `ChaosGame` делает 20 warm-up шагов, затем `samples` траекторий по `iterationCount` шагов; `Histogram` копит hits и цвет, `ToneMapper` применяет log/gamma.
