@@ -1,8 +1,8 @@
 package academy.moodcover.cli;
 
 import academy.moodcover.core.TransformGenerator;
-import academy.moodcover.render.Renderer;
 import academy.moodcover.render.RenderConfig;
+import academy.moodcover.render.Renderer;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
