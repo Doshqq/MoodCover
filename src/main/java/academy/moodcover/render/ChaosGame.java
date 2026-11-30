@@ -26,27 +26,31 @@ final class ChaosGame {
     }
 
     private void playSample(RandomGenerator random, Histogram target) {
-        Point point = randomStart(random);
-        Rgb color = Rgb.random(random);
+        PointAndColor state = new PointAndColor(randomStart(random), Rgb.random(random));
 
         for (int step = -WARM_UP_STEPS; step < iterationCount; step++) {
-            Transform transform = picker.pick(random);
-            point = transform.apply(point);
-            color = color.blend(transform.color());
+            state = playStep(random, target, step, state);
+        }
+    }
 
-            if (!point.isFinite()) {
-                point = randomStart(random);
-                continue;
-            }
-            if (step < 0) {
-                continue;
-            }
+    private PointAndColor playStep(RandomGenerator random, Histogram target, int step, PointAndColor state) {
+        Transform transform = picker.pick(random);
+        Point point = transform.apply(state.point());
+        Rgb color = state.color().blend(transform.color());
+
+        if (!point.isFinite()) {
+            return new PointAndColor(randomStart(random), color);
+        }
+        if (step >= 0) {
             int index = viewport.indexOf(point);
             if (index >= 0) {
                 target.add(index, color);
             }
         }
+        return new PointAndColor(point, color);
     }
+
+    private record PointAndColor(Point point, Rgb color) {}
 
     private static Point randomStart(RandomGenerator random) {
         return new Point(random.nextDouble(-1.0, 1.0), random.nextDouble(-1.0, 1.0));

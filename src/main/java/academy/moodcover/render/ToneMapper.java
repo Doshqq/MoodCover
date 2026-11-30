@@ -18,22 +18,25 @@ final class ToneMapper {
         double logMax = Math.log1p(histogram.maxHits());
 
         for (int i = 0; i < argb.length; i++) {
-            int hits = histogram.hits(i);
-            if (hits == 0) {
-                argb[i] = BLACK;
-                continue;
-            }
-            double brightness = Math.pow(Math.log1p(hits) / logMax, 1.0 / GAMMA);
-            Rgb color = histogram.averageColor(i);
-            argb[i] = BLACK
-                    | toByte(color.r() * brightness) << RED_SHIFT
-                    | toByte(color.g() * brightness) << GREEN_SHIFT
-                    | toByte(color.b() * brightness);
+            argb[i] = toArgb(histogram, i, logMax);
         }
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         image.setRGB(0, 0, width, height, argb, 0, width);
         return image;
+    }
+
+    private int toArgb(Histogram histogram, int index, double logMax) {
+        int hits = histogram.hits(index);
+        if (hits == 0) {
+            return BLACK;
+        }
+        double brightness = Math.pow(Math.log1p(hits) / logMax, 1.0 / GAMMA);
+        Rgb color = histogram.averageColor(index);
+        return BLACK
+                | toByte(color.r() * brightness) << RED_SHIFT
+                | toByte(color.g() * brightness) << GREEN_SHIFT
+                | toByte(color.b() * brightness);
     }
 
     private static int toByte(double channel) {
