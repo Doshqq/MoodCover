@@ -1,6 +1,12 @@
 package academy.moodcover.cli;
 
-import academy.moodcover.core.TransformGenerator;
+import academy.moodcover.config.AffineParser;
+import academy.moodcover.config.AppConfig;
+import academy.moodcover.config.CliOverrides;
+import academy.moodcover.config.ConfigLoader;
+import academy.moodcover.config.ConfigResolver;
+import academy.moodcover.config.FunctionSpecParser;
+import academy.moodcover.config.JsonConfig;
 import academy.moodcover.render.RenderConfig;
 import academy.moodcover.render.Renderer;
 import java.awt.image.BufferedImage;
@@ -9,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.SplittableRandom;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ThreadLocalRandom;
 import javax.imageio.ImageIO;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -27,58 +32,93 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     private static final Logger LOG = LoggerFactory.getLogger(CommandLineArgs.class);
 
-    private static final int DEFAULT_WIDTH = 1920;
-    private static final int DEFAULT_HEIGHT = 1080;
-    private static final int DEFAULT_ITERATIONS = 2500;
-    private static final int DEFAULT_SAMPLES = 10_000;
-    private static final String DEFAULT_OUTPUT = "result.png";
-
     @Spec
     private @Nullable CommandSpec spec;
 
-    @Option(names = "--width", defaultValue = "1920", description = "Ширина изображения в пикселях")
-    private int width = DEFAULT_WIDTH;
+    @Option(names = "--config", description = "Путь к JSON-конфигу")
+    private @Nullable Path config;
 
-    @Option(names = "--height", defaultValue = "1080", description = "Высота изображения в пикселях")
-    private int height = DEFAULT_HEIGHT;
+    @Option(names = "--preset", description = "Пресет настроения: chill, energy, focus, party")
+    private @Nullable String preset;
 
-    @Option(names = "--iterations", defaultValue = "2500", description = "Число шагов каждой траектории")
-    private int iterationCount = DEFAULT_ITERATIONS;
+    @Option(names = "--palette", description = "Палитра: warm, cold, neon, pastel, mono")
+    private @Nullable String palette;
 
-    @Option(names = "--samples", defaultValue = "10000", description = "Число независимых траекторий")
-    private int samples = DEFAULT_SAMPLES;
+    @Option(names = "--functions", description = "Трансформации вида swirl:1.0,horseshoe:0.8")
+    private @Nullable String functions;
+
+    @Option(names = "--affine-params", description = "Аффинные коэффициенты: a,b,c,d,e,f;... для каждой трансформации")
+    private @Nullable String affineParams;
+
+    @Option(names = "--width", description = "Ширина изображения в пикселях")
+    private @Nullable Integer width;
+
+    @Option(names = "--height", description = "Высота изображения в пикселях")
+    private @Nullable Integer height;
+
+    @Option(names = "--iterations", description = "Число шагов каждой траектории")
+    private @Nullable Integer iterations;
+
+    @Option(names = "--samples", description = "Число независимых траекторий")
+    private @Nullable Integer samples;
+
+    @Option(names = "--threads", description = "Число потоков рендеринга")
+    private @Nullable Integer threads;
 
     @Option(names = "--seed", description = "Seed для воспроизводимой генерации")
     private @Nullable Long seed;
 
-    @Option(names = "--output", defaultValue = "result.png", description = "Путь к PNG-файлу")
-    private Path output = Path.of(DEFAULT_OUTPUT);
+    @Option(names = "--output", description = "Путь к PNG-файлу")
+    private @Nullable Path output;
 
     @Override
     public Integer call() {
-        long actualSeed = seed != null ? seed : ThreadLocalRandom.current().nextLong();
-        SplittableRandom random = new SplittableRandom(actualSeed);
-
-        RenderConfig config;
         try {
-            config = new RenderConfig(
-                    width, height, samples, iterationCount, output, TransformGenerator.generate(random));
+            AppConfig appConfig = resolveConfig();
+            SplittableRandom random = new SplittableRandom(appConfig.seed());
+            RenderConfig renderConfig = appConfig.toRenderConfig(random);
+
+            BufferedImage image = new Renderer().render(renderConfig, random);
+            save(image, renderConfig.output());
+            printSummary(appConfig, renderConfig);
+            return ExitCode.OK;
         } catch (IllegalArgumentException e) {
             String message = e.getMessage();
-            throw usageError(message != null ? message : "Invalid render configuration");
-        }
-
-        try {
-            BufferedImage image = new Renderer().render(config, random);
-            save(image, config.output());
+            throw usageError(message != null ? message : "Invalid configuration");
         } catch (IOException e) {
             System.err.println("Error: " + e.getMessage());
             return ExitCode.SOFTWARE;
         }
+    }
 
-        LOG.info("Generated {}", config.output());
-        System.out.println("seed=" + actualSeed + " -> " + config.output());
-        return ExitCode.OK;
+    private AppConfig resolveConfig() {
+        CliOverrides cli = new CliOverrides(
+                width,
+                height,
+                iterations,
+                samples,
+                threads,
+                seed,
+                output,
+                preset,
+                palette,
+                functions == null ? null : FunctionSpecParser.parse(functions),
+                affineParams == null ? null : AffineParser.parse(affineParams));
+        JsonConfig json = config == null ? JsonConfig.empty() : ConfigLoader.load(config);
+        return ConfigResolver.resolve(cli, json);
+    }
+
+    private void printSummary(AppConfig appConfig, RenderConfig renderConfig) {
+        LOG.info("Generated {}", renderConfig.output());
+        System.out.println("seed=" + appConfig.seed() + " -> " + renderConfig.output());
+        System.out.println("effective: width=" + renderConfig.width()
+                + ", height=" + renderConfig.height()
+                + ", iterations=" + renderConfig.iterationCount()
+                + ", samples=" + renderConfig.samples()
+                + ", threads=" + appConfig.threads()
+                + ", preset=" + appConfig.preset().key()
+                + ", palette=" + appConfig.palette().key()
+                + ", functions=" + appConfig.functions().size());
     }
 
     private void save(BufferedImage image, Path output) throws IOException {
