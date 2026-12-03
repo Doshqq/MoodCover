@@ -45,6 +45,18 @@ public final class Histogram {
         return new Rgb(red[index] / n, green[index] / n, blue[index] / n);
     }
 
+    void addAll(Histogram other) {
+        if (other.width != width || other.height != height) {
+            throw new IllegalArgumentException("Cannot merge histograms of different sizes");
+        }
+        for (int i = 0; i < hits.length; i++) {
+            hits[i] += other.hits[i];
+            red[i] += other.red[i];
+            green[i] += other.green[i];
+            blue[i] += other.blue[i];
+        }
+    }
+
     public int maxHits() {
         int max = 0;
         for (int h : hits) {
