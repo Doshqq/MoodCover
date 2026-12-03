@@ -1,5 +1,6 @@
 package academy.moodcover.cli;
 
+import academy.moodcover.benchmark.BenchmarkRunner;
 import academy.moodcover.config.AffineParser;
 import academy.moodcover.config.AppConfig;
 import academy.moodcover.config.CliOverrides;
@@ -7,15 +8,16 @@ import academy.moodcover.config.ConfigLoader;
 import academy.moodcover.config.ConfigResolver;
 import academy.moodcover.config.FunctionSpecParser;
 import academy.moodcover.config.JsonConfig;
+import academy.moodcover.render.ImageSaver;
 import academy.moodcover.render.RenderConfig;
 import academy.moodcover.render.Renderer;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.Callable;
-import javax.imageio.ImageIO;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,15 +27,20 @@ import picocli.CommandLine.ExitCode;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParameterException;
+import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 @Command(name = "mood-cover", mixinStandardHelpOptions = true, version = "1.0.0")
 public final class CommandLineArgs implements Callable<Integer> {
 
     private static final Logger LOG = LoggerFactory.getLogger(CommandLineArgs.class);
+    private static final List<Integer> DEFAULT_BENCHMARK_THREADS = List.of(1, 2, 4, 8);
 
     @Spec
     private @Nullable CommandSpec spec;
+
+    @Parameters(index = "0", arity = "0..1", description = "Режим: benchmark")
+    private @Nullable String mode;
 
     @Option(names = "--config", description = "Путь к JSON-конфигу")
     private @Nullable Path config;
@@ -62,24 +69,30 @@ public final class CommandLineArgs implements Callable<Integer> {
     @Option(names = "--samples", description = "Число независимых траекторий")
     private @Nullable Integer samples;
 
-    @Option(names = "--threads", description = "Число потоков рендеринга")
-    private @Nullable Integer threads;
+    @Option(names = "--threads", description = "Число потоков; в benchmark — список через запятую")
+    private @Nullable String threads;
 
     @Option(names = "--seed", description = "Seed для воспроизводимой генерации")
     private @Nullable Long seed;
 
-    @Option(names = "--output", description = "Путь к PNG-файлу")
+    @Option(names = "--output", description = "Путь к PNG-файлу; в benchmark — путь к отчёту")
     private @Nullable Path output;
 
     @Override
     public Integer call() {
         try {
-            AppConfig appConfig = resolveConfig();
+            if (mode != null && !isBenchmark()) {
+                throw usageError("unknown mode: " + mode);
+            }
+            if (isBenchmark()) {
+                return benchmark();
+            }
+            AppConfig appConfig = resolveConfig(true);
             SplittableRandom random = new SplittableRandom(appConfig.seed());
             RenderConfig renderConfig = appConfig.toRenderConfig(random);
 
-            BufferedImage image = new Renderer().render(renderConfig, random);
-            save(image, renderConfig.output());
+            BufferedImage image = new Renderer().render(renderConfig, random, appConfig.threads());
+            ImageSaver.save(image, renderConfig.output());
             printSummary(appConfig, renderConfig);
             return ExitCode.OK;
         } catch (IllegalArgumentException e) {
@@ -91,21 +104,68 @@ public final class CommandLineArgs implements Callable<Integer> {
         }
     }
 
-    private AppConfig resolveConfig() {
+    private boolean isBenchmark() {
+        return "benchmark".equalsIgnoreCase(mode);
+    }
+
+    private Integer benchmark() throws IOException {
+        List<Integer> threadCounts = parseThreadCounts(threads);
+        AppConfig appConfig = resolveConfig(false);
+        Path reportPath = output == null ? Path.of("benchmark.md") : output;
+        new BenchmarkRunner().run(appConfig, threadCounts, reportPath);
+        return ExitCode.OK;
+    }
+
+    private AppConfig resolveConfig(boolean useRenderOptions) {
         CliOverrides cli = new CliOverrides(
                 width,
                 height,
                 iterations,
                 samples,
-                threads,
+                useRenderOptions ? parseThreads(threads) : null,
                 seed,
-                output,
+                useRenderOptions ? output : null,
                 preset,
                 palette,
                 functions == null ? null : FunctionSpecParser.parse(functions),
                 affineParams == null ? null : AffineParser.parse(affineParams));
         JsonConfig json = config == null ? JsonConfig.empty() : ConfigLoader.load(config);
         return ConfigResolver.resolve(cli, json);
+    }
+
+    private @Nullable Integer parseThreads(@Nullable String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("threads must be an integer: " + value, e);
+        }
+    }
+
+    private List<Integer> parseThreadCounts(@Nullable String value) {
+        if (value == null) {
+            return DEFAULT_BENCHMARK_THREADS;
+        }
+        List<Integer> counts = new ArrayList<>();
+        for (String token : value.split(",")) {
+            String trimmed = token.trim();
+            if (trimmed.isEmpty()) {
+                throw new IllegalArgumentException("benchmark threads must be positive integers: " + value);
+            }
+            int count;
+            try {
+                count = Integer.parseInt(trimmed);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("benchmark threads must be positive integers: " + value, e);
+            }
+            if (count <= 0) {
+                throw new IllegalArgumentException("benchmark threads must be positive: " + count);
+            }
+            counts.add(count);
+        }
+        return List.copyOf(counts);
     }
 
     private void printSummary(AppConfig appConfig, RenderConfig renderConfig) {
@@ -119,16 +179,6 @@ public final class CommandLineArgs implements Callable<Integer> {
                 + ", preset=" + appConfig.preset().key()
                 + ", palette=" + appConfig.palette().key()
                 + ", functions=" + appConfig.functions().size());
-    }
-
-    private void save(BufferedImage image, Path output) throws IOException {
-        Path parent = output.toAbsolutePath().getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        if (!ImageIO.write(image, "png", output.toFile())) {
-            throw new IOException("No PNG writer available");
-        }
     }
 
     private ParameterException usageError(String message) {
