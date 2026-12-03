@@ -57,3 +57,9 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 - **Пресеты и палитры:** `chill/energy/focus/party` задают размер, iterations, samples, palette и functions; `warm/cold/neon/pastel/mono` раздают цвета трансформациям по кругу.
 - **CLI:** `--config`, `--preset`, `--palette`, `--functions name:weight,...`, `--affine-params a,b,c,d,e,f;...`, числовые опции и `--threads`; ошибки валидации выводятся как `Error: ...`.
 - **Сборка:** `AppConfig.toRenderConfig` создаёт `Transform`: variation по имени, weight по умолчанию `1.0`, affine из `affineParams` или случайный contractive, цвет из палитры.
+
+## MR3
+
+- **Потоки:** `Renderer.render(config, random, threads)` делит `samples` на contiguous-чанки; у каждого потока своя `Histogram` и `SplittableRandom`, слияние через `Histogram.addAll` в конце — общей записи во время игры нет.
+- **Детерминизм:** для фиксированных конфига, seed и числа потоков seed'ы воркеров выводятся из одного `RandomGenerator`, поэтому результат воспроизводим; при другом числе потоков PNG может отличаться.
+- **Benchmark:** `mood-cover benchmark --config config.json --threads 1,2,4,8 --output benchmark.md` пишет Markdown-отчёт с конфигом, seed, временем и speedup для каждого числа потоков и путями к PNG `benchmark-threads-N.png`.
