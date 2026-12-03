@@ -48,5 +48,12 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 
 - Однопоточный пайплайн
 - **CLI:** `Main` только запускает `CommandLineArgs`; опции `--width`, `--height`, `--iterations`, `--samples`, `--seed`, `--output`, плюс `--help/--version`.
-- **Детерминизм:** один `SplittableRandom(seed)` задаёт и генерацию transforms, и Chaos Game; без `--seed` seed случайный и печатается в stdout.
+- **Детерминизм:** один `SplittableRandom(seed)` задаёт Chaos Game; transforms приходят из конфига, а не из `TransformGenerator`.
 - **Рендер:** `ChaosGame` делает 20 warm-up шагов, затем `samples` траекторий по `iterationCount` шагов; `Histogram` копит hits и цвет, `ToneMapper` применяет log/gamma.
+
+## MR2
+
+- **Конфиг:** пакет `academy.moodcover.config` — `JsonConfig` через Jackson, `CliOverrides`, `ConfigResolver` с приоритетом CLI -> JSON -> preset/defaults.
+- **Пресеты и палитры:** `chill/energy/focus/party` задают размер, iterations, samples, palette и functions; `warm/cold/neon/pastel/mono` раздают цвета трансформациям по кругу.
+- **CLI:** `--config`, `--preset`, `--palette`, `--functions name:weight,...`, `--affine-params a,b,c,d,e,f;...`, числовые опции и `--threads`; ошибки валидации выводятся как `Error: ...`.
+- **Сборка:** `AppConfig.toRenderConfig` создаёт `Transform`: variation по имени, weight по умолчанию `1.0`, affine из `affineParams` или случайный contractive, цвет из палитры.
