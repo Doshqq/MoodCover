@@ -1,5 +1,7 @@
 package academy.moodcover.core;
 
+import java.util.Locale;
+
 public enum Variation {
     LINEAR {
         @Override
@@ -42,6 +44,16 @@ public enum Variation {
     };
 
     public abstract Point apply(Point p);
+
+    public static Variation fromName(String name) {
+        String normalized = name.trim().toLowerCase(Locale.ROOT);
+        for (Variation variation : values()) {
+            if (variation.name().toLowerCase(Locale.ROOT).equals(normalized)) {
+                return variation;
+            }
+        }
+        throw new IllegalArgumentException("unknown transformation: " + name);
+    }
 
     private static final double MIN_SQUARED_RADIUS = 1e-12;
 
