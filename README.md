@@ -40,6 +40,7 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 | [HELP.md](HELP.md) | Работа с шаблоном: установка, команды, IDEA, линтеры, как сдавать |
 | `config/wrapped.example.json` | Пример конфига для режима `wrapped` |
 | `examples/` | Готовые фоны в стиле обложек Spotify Wrapped |
+| [`sample/`](sample/) | Результаты прогона готовых wrapped-конфигов (`scripts/run_samples.sh`) |
 
 Свой код складывай в `src/main/java/academy/moodcover/`. Новый режим живёт в
 `src/main/java/academy/moodcover/wrapped/`, CLI и примеры — в `config/` и `examples/`.
