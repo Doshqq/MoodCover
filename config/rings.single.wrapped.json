@@ -10,9 +10,9 @@
 
   "grain": 0.235,
   "glow": 0.85,
-  "softness": 0.95,
+  "softness": 1.15,
   "warp": 0.15,
-  "dispersion": 0.25,
+  "dispersion": 0.22,
   "vignette": 0.5,
-  "intensity": 1.05
+  "intensity": 1.25
 }

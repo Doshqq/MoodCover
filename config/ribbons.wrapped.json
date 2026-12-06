@@ -2,17 +2,17 @@
   "width": 1080,
   "height": 1920,
   "threads": 16,
-  "seed": 69,
+  "seed": 28,
   "output": "wrapped.png",
 
   "shape": "ribbons",
-  "gradient": "violet",
+  "gradient": "candy",
 
-  "grain": 0.135,
-  "glow": 0.35,
-  "softness": 1.25,
+  "grain": 0.235,
+  "glow": 0.85,
+  "softness": 1.85,
   "warp": 0.15,
-  "dispersion": 0.25,
+  "dispersion": 0.22,
   "vignette": 0.5,
   "intensity": 1.25
 }
