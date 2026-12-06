@@ -219,7 +219,7 @@ public final class WrappedRenderer {
                 if (across > 1.55) {
                     continue;
                 }
-                double light = ribbonLight(across) * intensity;
+                double light = ribbonLight(across) * intensity * (1.0 - smoothstep(1.0, 1.55, across));
                 double coreFraction = Math.clamp(CORE_FRACTION_BASE - halfWidth * CORE_FRACTION_THICKNESS, 0.10, 0.50);
                 double edge = Math.clamp((Math.min(across, 1.0) - coreFraction) / (1.0 - coreFraction), 0.0, 1.0);
                 double coordinate = Math.clamp(ribbon.colorStart() + edge * ribbon.colorSpan() + tint, 0.0, 1.0);
