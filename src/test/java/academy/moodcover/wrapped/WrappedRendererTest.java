@@ -40,8 +40,8 @@ class WrappedRendererTest {
             assertThat(image.getHeight()).isEqualTo(HEIGHT);
             assertThat(countBrightPixels(image))
                     .as("bright pixels for %s", layout)
-                    .isGreaterThan(image.getWidth() * 3);
-            assertThat(countDarkPixels(image)).as("dark pixels for %s", layout).isGreaterThan(image.getWidth() * 3);
+                    .isGreaterThan(image.getWidth() * 3L);
+            assertThat(countDarkPixels(image)).as("dark pixels for %s", layout).isGreaterThan(image.getWidth() * 3L);
         }
     }
 
@@ -76,7 +76,7 @@ class WrappedRendererTest {
     @DisplayName("AUTO выбирает разные семейства для разных seed")
     void autoPicksDifferentLayouts() {
         var layouts = java.util.stream.LongStream.range(0, 8)
-                .mapToObj(seed -> WrappedLayout.AUTO.resolve(seed))
+                .mapToObj(WrappedLayout.AUTO::resolve)
                 .collect(java.util.stream.Collectors.toSet());
 
         assertThat(layouts).hasSizeGreaterThan(2);
@@ -96,7 +96,7 @@ class WrappedRendererTest {
     void mixedShapeResolvesFromSeed() {
         BufferedImage image = new WrappedRenderer().render(config(WrappedLayout.AUTO, 9, 2));
 
-        assertThat(countBrightPixels(image)).isGreaterThan(image.getWidth() * 3);
+        assertThat(countBrightPixels(image)).isGreaterThan(image.getWidth() * 3L);
     }
 
     @Test
