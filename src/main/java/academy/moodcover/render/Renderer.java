@@ -4,10 +4,6 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
@@ -45,16 +41,15 @@ public final class Renderer {
     private BufferedImage renderParallel(RenderConfig config, RandomGenerator random, int workers) {
         long started = System.nanoTime();
         Histogram merged = new Histogram(config.width(), config.height());
-        List<Future<Histogram>> futures = new ArrayList<>(workers);
-        try (ExecutorService executor = Executors.newFixedThreadPool(workers)) {
-            for (int i = 0; i < workers; i++) {
-                int samples = samplesForWorker(config.samples(), workers, i);
-                long seed = random.nextLong();
-                futures.add(executor.submit(() -> renderChunk(config, new SplittableRandom(seed), samples)));
-            }
-            for (Future<Histogram> future : futures) {
-                merged.addAll(await(future));
-            }
+        List<Long> seeds = new ArrayList<>(workers);
+        for (int i = 0; i < workers; i++) {
+            seeds.add(random.nextLong());
+        }
+        for (Histogram histogram : Parallel.run(
+                workers,
+                i -> renderChunk(
+                        config, new SplittableRandom(seeds.get(i)), samplesForWorker(config.samples(), workers, i)))) {
+            merged.addAll(histogram);
         }
         long chaosDone = System.nanoTime();
         BufferedImage image = toneMapper.toImage(merged);
@@ -73,17 +68,6 @@ public final class Renderer {
         int base = samples / workers;
         int remainder = samples % workers;
         return base + (index < remainder ? 1 : 0);
-    }
-
-    private static Histogram await(Future<Histogram> future) {
-        try {
-            return future.get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Render interrupted", e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("Render worker failed", e.getCause());
-        }
     }
 
     private void logRender(RenderConfig config, long totalNanos, long chaosNanos, long toneNanos) {

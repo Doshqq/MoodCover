@@ -1,9 +1,5 @@
 package academy.moodcover.cli;
 
-import academy.moodcover.wrapped.WrappedConfig;
-import academy.moodcover.wrapped.WrappedConfigFactory;
-import academy.moodcover.wrapped.WrappedOverrides;
-import academy.moodcover.wrapped.WrappedRenderer;
 import academy.moodcover.benchmark.BenchmarkRunner;
 import academy.moodcover.config.AffineParser;
 import academy.moodcover.config.AppConfig;
@@ -15,6 +11,10 @@ import academy.moodcover.config.JsonConfig;
 import academy.moodcover.render.ImageSaver;
 import academy.moodcover.render.RenderConfig;
 import academy.moodcover.render.Renderer;
+import academy.moodcover.wrapped.WrappedConfig;
+import academy.moodcover.wrapped.WrappedConfigFactory;
+import academy.moodcover.wrapped.WrappedOverrides;
+import academy.moodcover.wrapped.WrappedRenderer;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;

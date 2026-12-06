@@ -1,5 +1,8 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.ConfigLoader;
+import academy.moodcover.config.WrappedGradient;
+import academy.moodcover.config.WrappedLayout;
 import java.nio.file.Path;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +15,7 @@ public final class WrappedConfigFactory {
 
     public static WrappedConfig resolve(WrappedOverrides cli, @Nullable Path configPath) {
         WrappedJsonConfig json =
-                configPath == null ? WrappedJsonConfig.empty() : WrappedConfigLoader.load(configPath);
+                configPath == null ? WrappedJsonConfig.empty() : ConfigLoader.load(configPath, WrappedJsonConfig.class);
         WrappedParams defaults = WrappedParams.DEFAULT;
 
         WrappedLook look = new WrappedLook(

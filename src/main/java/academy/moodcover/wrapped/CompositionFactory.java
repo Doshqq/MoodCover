@@ -1,5 +1,6 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.WrappedLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;

@@ -1,5 +1,6 @@
-package academy.moodcover.wrapped;
+package academy.moodcover.config;
 
+import academy.moodcover.core.Rgb;
 import java.util.Locale;
 
 /**
@@ -144,15 +145,14 @@ public final class WrappedGradient {
             stop(0.80, 0xB84DFF),
             stop(1.00, 0x3A0C4A));
 
-    private static final WrappedGradient[] VALUES = {SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY
-    };
+    private static final WrappedGradient[] VALUES = {SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY};
 
     public String key() {
         return key;
     }
 
-    public LinearRgb sample(double coordinate) {
-        return new LinearRgb(sampleChannel(coordinate, 0), sampleChannel(coordinate, 1), sampleChannel(coordinate, 2));
+    public Rgb sample(double coordinate) {
+        return new Rgb(sampleChannel(coordinate, 0), sampleChannel(coordinate, 1), sampleChannel(coordinate, 2));
     }
 
     /** Samples one channel of the core-to-edge ramp without allocating. */

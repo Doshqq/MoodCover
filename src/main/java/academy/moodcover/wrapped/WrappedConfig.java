@@ -1,5 +1,6 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.WrappedLayout;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Objects;

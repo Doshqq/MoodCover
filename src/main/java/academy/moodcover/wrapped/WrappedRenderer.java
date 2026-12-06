@@ -1,12 +1,9 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.WrappedGradient;
+import academy.moodcover.render.Parallel;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,17 +74,11 @@ public final class WrappedRenderer {
     }
 
     private void renderParallel(WrappedConfig config, int[] pixels, int workers, int height) {
-        List<Future<?>> futures = new ArrayList<>(workers);
-        try (ExecutorService executor = Executors.newFixedThreadPool(workers)) {
-            for (int worker = 0; worker < workers; worker++) {
-                int from = height * worker / workers;
-                int to = height * (worker + 1) / workers;
-                futures.add(executor.submit(() -> renderRows(config, pixels, from, to)));
-            }
-            for (Future<?> future : futures) {
-                await(future);
-            }
-        }
+        Parallel.runEach(workers, worker -> {
+            int from = height * worker / workers;
+            int to = height * (worker + 1) / workers;
+            renderRows(config, pixels, from, to);
+        });
     }
 
     private static void renderRows(WrappedConfig config, int[] pixels, int from, int to) {
@@ -97,17 +88,6 @@ public final class WrappedRenderer {
             for (int x = 0; x < width; x++) {
                 pixels[y * width + x] = shader.shade(x, y);
             }
-        }
-    }
-
-    private static void await(Future<?> future) {
-        try {
-            future.get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Wrapped render interrupted", e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("Wrapped render worker failed", e.getCause());
         }
     }
 

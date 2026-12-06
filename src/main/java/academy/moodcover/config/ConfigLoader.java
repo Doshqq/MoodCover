@@ -13,9 +13,13 @@ public final class ConfigLoader {
     private ConfigLoader() {}
 
     public static JsonConfig load(Path path) {
+        return load(path, JsonConfig.class);
+    }
+
+    public static <T> T load(Path path, Class<T> type) {
         Objects.requireNonNull(path, "path");
         try {
-            return MAPPER.readValue(Files.readString(path), JsonConfig.class);
+            return MAPPER.readValue(Files.readString(path), type);
         } catch (IOException e) {
             throw new IllegalArgumentException("cannot read JSON config " + path + ": " + e.getMessage(), e);
         }

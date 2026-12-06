@@ -1,4 +1,4 @@
-package academy.moodcover.wrapped;
+package academy.moodcover.config;
 
 import java.util.Locale;
 

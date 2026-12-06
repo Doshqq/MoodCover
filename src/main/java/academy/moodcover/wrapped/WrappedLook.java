@@ -1,5 +1,7 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.WrappedGradient;
+import academy.moodcover.config.WrappedLayout;
 import java.util.Objects;
 
 public record WrappedLook(WrappedLayout layout, WrappedGradient gradient, WrappedParams params) {
