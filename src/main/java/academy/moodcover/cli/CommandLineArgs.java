@@ -1,5 +1,9 @@
 package academy.moodcover.cli;
 
+import academy.moodcover.wrapped.WrappedConfig;
+import academy.moodcover.wrapped.WrappedConfigFactory;
+import academy.moodcover.wrapped.WrappedOverrides;
+import academy.moodcover.wrapped.WrappedRenderer;
 import academy.moodcover.benchmark.BenchmarkRunner;
 import academy.moodcover.config.AffineParser;
 import academy.moodcover.config.AppConfig;
@@ -39,7 +43,7 @@ public final class CommandLineArgs implements Callable<Integer> {
     @Spec
     private @Nullable CommandSpec spec;
 
-    @Parameters(index = "0", arity = "0..1", description = "Режим: benchmark")
+    @Parameters(index = "0", arity = "0..1", description = "Режим: wrapped или benchmark")
     private @Nullable String mode;
 
     @Option(names = "--config", description = "Путь к JSON-конфигу")
@@ -56,6 +60,37 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     @Option(names = "--affine-params", description = "Аффинные коэффициенты: a,b,c,d,e,f;... для каждой трансформации")
     private @Nullable String affineParams;
+
+    @Option(
+            names = {"--shape", "--composition"},
+            description = "Композиция (wrapped): auto, ribbons, rings, portal, waves")
+    private @Nullable String shape;
+
+    @Option(
+            names = "--gradient",
+            description = "Градиент (wrapped): spectral, cobalt, violet, ice, aurora, lime, ember, dusk, candy")
+    private @Nullable String gradient;
+
+    @Option(names = "--grain", description = "Зерно (wrapped), 0..0.25")
+    private @Nullable Double grain;
+
+    @Option(names = "--glow", description = "Сила свечения (wrapped), 0..4")
+    private @Nullable Double glow;
+
+    @Option(names = "--softness", description = "Ширина и мягкость полос (wrapped), 0.25..4")
+    private @Nullable Double softness;
+
+    @Option(names = "--warp", description = "Искажение поля шумом (wrapped), 0..3")
+    private @Nullable Double warp;
+
+    @Option(names = "--dispersion", description = "Хроматическая дисперсия (wrapped), 0..3")
+    private @Nullable Double dispersion;
+
+    @Option(names = "--vignette", description = "Затемнение краёв (wrapped), 0..1")
+    private @Nullable Double vignette;
+
+    @Option(names = "--intensity", description = "Яркость (wrapped), 0.05..5")
+    private @Nullable Double intensity;
 
     @Option(names = "--width", description = "Ширина изображения в пикселях")
     private @Nullable Integer width;
@@ -81,8 +116,11 @@ public final class CommandLineArgs implements Callable<Integer> {
     @Override
     public Integer call() {
         try {
-            if (mode != null && !isBenchmark()) {
+            if (mode != null && !isBenchmark() && !isWrapped()) {
                 throw usageError("unknown mode: " + mode);
+            }
+            if (isWrapped()) {
+                return wrapped();
             }
             if (isBenchmark()) {
                 return benchmark();
@@ -106,6 +144,49 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     private boolean isBenchmark() {
         return "benchmark".equalsIgnoreCase(mode);
+    }
+
+    private boolean isWrapped() {
+        return "wrapped".equalsIgnoreCase(mode);
+    }
+
+    private Integer wrapped() throws IOException {
+        WrappedOverrides overrides = new WrappedOverrides(
+                width,
+                height,
+                parseThreads(threads),
+                seed,
+                output,
+                shape,
+                gradient,
+                grain,
+                glow,
+                softness,
+                warp,
+                dispersion,
+                vignette,
+                intensity);
+        WrappedConfig wrapped = WrappedConfigFactory.resolve(overrides, config);
+        BufferedImage image = new WrappedRenderer().render(wrapped);
+        ImageSaver.save(image, wrapped.output());
+        printWrappedSummary(wrapped);
+        return ExitCode.OK;
+    }
+
+    private static void printWrappedSummary(WrappedConfig config) {
+        System.out.println("seed=" + config.seed() + " -> " + config.output());
+        System.out.println("wrapped: shape=" + config.effectiveLayout()
+                + ", gradient=" + config.look().gradient().key()
+                + ", width=" + config.width()
+                + ", height=" + config.height()
+                + ", threads=" + config.threads()
+                + ", grain=" + config.look().params().grain()
+                + ", glow=" + config.look().params().glow()
+                + ", softness=" + config.look().params().softness()
+                + ", warp=" + config.look().params().warp()
+                + ", dispersion=" + config.look().params().dispersion()
+                + ", vignette=" + config.look().params().vignette()
+                + ", intensity=" + config.look().params().intensity());
     }
 
     private Integer benchmark() throws IOException {
