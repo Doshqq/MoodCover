@@ -140,6 +140,15 @@ class WrappedRendererTest {
     }
 
     @Test
+    @DisplayName("AUTO-градиент детерминированно выбирается по seed")
+    void autoGradientResolvesFromSeed() {
+        assertThat(WrappedGradient.AUTO.resolve(7)).isSameAs(WrappedGradient.AUTO.resolve(7));
+        assertThat(WrappedGradient.AUTO.resolve(7)).isNotSameAs(WrappedGradient.AUTO);
+        assertThat(WrappedGradient.SPECTRAL.resolve(7)).isSameAs(WrappedGradient.SPECTRAL);
+        assertThat(WrappedGradient.fromName("auto")).isSameAs(WrappedGradient.AUTO);
+    }
+
+    @Test
     @DisplayName("Разорванная дуга заканчивается круглым cap, а не клином")
     void arcHasRoundedCaps() {
         ArcRibbon arc = new ArcRibbon(0.0, 0.0, 0.5, 0.0, Math.PI / 2, 0.05, 1.0, 0.0, 1.0);
