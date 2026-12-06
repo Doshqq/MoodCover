@@ -7,7 +7,7 @@ import java.util.Objects;
 public record WrappedLook(WrappedLayout layout, WrappedGradient gradient, WrappedParams params) {
 
     public static final WrappedLook DEFAULT =
-            new WrappedLook(WrappedLayout.AUTO, WrappedGradient.SPECTRAL, WrappedParams.DEFAULT);
+            new WrappedLook(WrappedLayout.AUTO, WrappedGradient.AUTO, WrappedParams.DEFAULT);
 
     public WrappedLook {
         Objects.requireNonNull(layout, "layout");

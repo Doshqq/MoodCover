@@ -1,5 +1,6 @@
 package academy.moodcover.wrapped;
 
+import academy.moodcover.config.WrappedGradient;
 import academy.moodcover.config.WrappedLayout;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -31,6 +32,10 @@ public record WrappedConfig(int width, int height, int threads, long seed, Path 
 
     public WrappedLayout effectiveLayout() {
         return look.layout().resolve(seed);
+    }
+
+    public WrappedGradient effectiveGradient() {
+        return look.gradient().resolve(seed);
     }
 
     private static void requirePositive(int value, String name) {

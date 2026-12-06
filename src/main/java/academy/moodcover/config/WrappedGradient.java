@@ -2,6 +2,7 @@ package academy.moodcover.config;
 
 import academy.moodcover.core.Rgb;
 import java.util.Locale;
+import java.util.SplittableRandom;
 
 /**
  * Cross-section colour ramps for the wrapped renderer.
@@ -145,7 +146,12 @@ public final class WrappedGradient {
             stop(0.80, 0xB84DFF),
             stop(1.00, 0x3A0C4A));
 
+    /** Sentinel: the seed picks one concrete ramp for the whole composition. Never sampled directly. */
+    public static final WrappedGradient AUTO = new WrappedGradient("auto", stop(0.0, 0x000000), stop(1.0, 0x000000));
+
     private static final WrappedGradient[] VALUES = {SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY};
+    private static final WrappedGradient[] ALL = {AUTO, SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY
+    };
 
     public String key() {
         return key;
@@ -173,9 +179,17 @@ public final class WrappedGradient {
         };
     }
 
+    /** Resolves {@link #AUTO} to a concrete ramp chosen by the seed; concrete gradients return themselves. */
+    public WrappedGradient resolve(long seed) {
+        if (this != AUTO) {
+            return this;
+        }
+        return VALUES[new SplittableRandom(seed).nextInt(VALUES.length)];
+    }
+
     public static WrappedGradient fromName(String name) {
         String normalized = name.trim().toLowerCase(Locale.ROOT);
-        for (WrappedGradient gradient : VALUES) {
+        for (WrappedGradient gradient : ALL) {
             if (gradient.key.equals(normalized)) {
                 return gradient;
             }

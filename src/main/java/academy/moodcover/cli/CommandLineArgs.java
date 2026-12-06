@@ -68,7 +68,7 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     @Option(
             names = "--gradient",
-            description = "Градиент (wrapped): spectral, cobalt, violet, ice, aurora, lime, ember, dusk, candy")
+            description = "Градиент (wrapped): auto, spectral, cobalt, violet, ice, aurora, lime, ember, dusk, candy")
     private @Nullable String gradient;
 
     @Option(names = "--grain", description = "Зерно (wrapped), 0..0.25")
@@ -176,7 +176,7 @@ public final class CommandLineArgs implements Callable<Integer> {
     private static void printWrappedSummary(WrappedConfig config) {
         System.out.println("seed=" + config.seed() + " -> " + config.output());
         System.out.println("wrapped: shape=" + config.effectiveLayout()
-                + ", gradient=" + config.look().gradient().key()
+                + ", gradient=" + config.effectiveGradient().key()
                 + ", width=" + config.width()
                 + ", height=" + config.height()
                 + ", threads=" + config.threads()

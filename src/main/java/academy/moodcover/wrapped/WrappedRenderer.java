@@ -69,7 +69,7 @@ public final class WrappedRenderer {
                 height,
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
                 config.effectiveLayout(),
-                config.look().gradient().key());
+                config.effectiveGradient().key());
         return image;
     }
 
@@ -174,7 +174,7 @@ public final class WrappedRenderer {
             this.width = config.width();
             this.height = config.height();
             this.params = config.look().params();
-            this.gradient = config.look().gradient();
+            this.gradient = config.effectiveGradient();
             this.field = new WrappedField(config);
             this.ribbons = field.ribbons();
             this.spread = params.dispersion() * CHANNEL_SPREAD;

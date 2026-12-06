@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 public final class WrappedConfigFactory {
 
     private static final String DEFAULT_LAYOUT = "auto";
-    private static final String DEFAULT_GRADIENT = "spectral";
+    private static final String DEFAULT_GRADIENT = "auto";
 
     private WrappedConfigFactory() {}
 
