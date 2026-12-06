@@ -8,11 +8,11 @@
   "shape": "arch",
   "gradient": "cobalt",
 
-  "grain": 0.085,
+  "grain": 0.185,
   "glow": 1.95,
-  "softness": 1.05,
+  "softness": 2.85,
   "warp": 0.15,
-  "dispersion": 0.35,
+  "dispersion": 0.15,
   "vignette": 0.4,
   "intensity": 1.05
 }
