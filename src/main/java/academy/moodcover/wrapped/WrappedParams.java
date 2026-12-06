@@ -4,7 +4,7 @@ package academy.moodcover.wrapped;
 public record WrappedParams(
         double grain, double glow, double softness, double warp, double dispersion, double vignette, double intensity) {
 
-    public static final WrappedParams DEFAULT = new WrappedParams(0.045, 0.95, 1.05, 0.65, 0.65, 0.40, 1.05);
+    public static final WrappedParams DEFAULT = new WrappedParams(0.235, 1.25, 1.15, 0.15, 0.22, 0.40, 1.25);
 
     public WrappedParams {
         requireRange(grain, 0.0, 0.25, "grain");
