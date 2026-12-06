@@ -6,7 +6,7 @@
   "output": "wrapped.png",
 
   "shape": "auto",
-  "gradient": "ember",
+  "gradient": "spectral",
 
   "grain": 0.235,
   "glow": 1.25,
