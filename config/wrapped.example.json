@@ -2,13 +2,13 @@
   "width": 1080,
   "height": 1920,
   "threads": 8,
-  "seed": 67,
+  "seed": 10,
   "output": "wrapped.png",
 
   "shape": "auto",
-  "gradient": "violet",
+  "gradient": "ember",
 
-  "grain": 0.135,
+  "grain": 0.235,
   "glow": 1.25,
   "softness": 1.45,
   "warp": 0.25,
