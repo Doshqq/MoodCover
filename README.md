@@ -38,7 +38,7 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 |---|---|
 | [TASK.md](TASK.md) | Задание: этапы MR1–MR3, обязательные тесты, баллы |
 | [HELP.md](HELP.md) | Работа с шаблоном: установка, команды, IDEA, линтеры, как сдавать |
-| `config/wrapped.example.json` | Пример конфига для режима `wrapped` |
+| `config/example.wrapped.json` | Пример конфига для режима `wrapped` |
 | `examples/` | Готовые фоны в стиле обложек Spotify Wrapped |
 | [`sample/`](sample/) | Результаты прогона готовых wrapped-конфигов (`scripts/run_samples.sh`) |
 
@@ -71,7 +71,7 @@ build/install/mood-cover/bin/mood-cover wrapped \
   --output rings.png
 
 # всё из JSON-конфига
-build/install/mood-cover/bin/mood-cover wrapped --config config/wrapped.example.json
+build/install/mood-cover/bin/mood-cover wrapped --config config/example.wrapped.json
 ```
 
 Рендер детерминирован: один и тот же seed
