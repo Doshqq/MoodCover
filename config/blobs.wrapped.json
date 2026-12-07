@@ -1,0 +1,18 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "threads": 8,
+  "seed": 91,
+  "output": "wrapped.png",
+
+  "shape": "blobs",
+  "gradient": "lime",
+
+  "grain": 0.135,
+  "glow": 0.25,
+  "softness": 1.05,
+  "warp": 1.95,
+  "dispersion": 0.22,
+  "vignette": 0.5,
+  "intensity": 1.25
+}
