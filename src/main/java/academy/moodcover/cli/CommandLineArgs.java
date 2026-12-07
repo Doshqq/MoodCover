@@ -63,7 +63,7 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     @Option(
             names = {"--shape", "--composition"},
-            description = "Композиция (wrapped): auto, ribbons, rings, portal, waves")
+            description = "Композиция (wrapped): auto, ribbons, rings, portal, waves, blobs")
     private @Nullable String shape;
 
     @Option(
