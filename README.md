@@ -88,11 +88,12 @@ build/install/mood-cover/bin/mood-cover wrapped --config config/example.wrapped.
 | `rings` | Дуги вокруг случайного фокуса; фокус может быть вне кадра, дуги — полными или разорванными |
 | `portal` | Арка/портал случайного размера и смещения с концентрическими эхо |
 | `waves` | 2–3 связанные волны с общим наклоном, но разными базами и толщиной |
+| `blobs` | 1–2 кластера связанных пятен (2–3 члена цепочкой) + редкие спутники; мягкое свечение через увеличенный halo |
 
 [*] - В ribbons каждая “семья” с вероятностью 0.28 становится arc-семейством: CompositionFactory.java:39-49
 
 Старые имена остаются алиасами для обратной совместимости конфигов: `aurora` → `ribbons`, `arch` → `portal`,
-`wave` → `waves`, `mixed` → `auto`. 
+`wave` → `waves`, `blob` → `blobs`, `mixed` → `auto`. 
 
 ### Градиенты
 
@@ -149,6 +150,10 @@ wheel. Поэтому палитры читаются как материалы:
 | Portal (auto, seed 5) | Waves (auto, seed 4) |
 |---|---|
 | ![Portal](examples/wrapped-portal.png) | ![Waves](examples/wrapped-waves.png) |
+
+| Blobs (auto, seed 55): |
+| --- |
+| ![Blobs](examples/wrapped-blobs.png) |
 
 Палитра `ice` на волнах (`--composition waves --gradient ice --seed 7`):
 
