@@ -5,8 +5,8 @@ package academy.moodcover.wrapped;
  * through the full spectral gradient to a dark edge. Blobs placed close together naturally blend into connected light
  * clouds because their halos overlap.
  *
- * <p>The outline is an ellipse modulated by two low integer-frequency sine waves around its perimeter.
- * The frequencies are integers so the wobble is continuous across the ±π seam.
+ * <p>The outline is an ellipse modulated by two low integer-frequency sine waves around its perimeter. The frequencies
+ * are integers so the wobble is continuous across the ±π seam.
  */
 record BlobRibbon(
         double centerX,
