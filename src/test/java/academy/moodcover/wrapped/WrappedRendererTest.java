@@ -216,9 +216,9 @@ class WrappedRendererTest {
     }
 
     @Test
-    @DisplayName("Пример config/wrapped.example.json читается и задаёт wrapped-кадр")
+    @DisplayName("Пример config/example.wrapped.json читается и задаёт wrapped-кадр")
     void exampleConfigIsValid() {
-        WrappedJsonConfig json = ConfigLoader.load(Path.of("config", "wrapped.example.json"), WrappedJsonConfig.class);
+        WrappedJsonConfig json = ConfigLoader.load(Path.of("config", "example.wrapped.json"), WrappedJsonConfig.class);
 
         assertThat(json.width()).isEqualTo(1080);
         assertThat(json.height()).isEqualTo(1920);
