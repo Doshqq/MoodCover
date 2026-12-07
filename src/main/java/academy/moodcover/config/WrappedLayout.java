@@ -16,7 +16,9 @@ public enum WrappedLayout {
     /** A glowing portal outline with related echoes. */
     PORTAL,
     /** Two or three related horizontal waves framing negative space. */
-    WAVES;
+    WAVES,
+    /** One to multiple points with halos */
+    BLOBS;
 
     // DEPRECATED: WILL BE REMOVED OLD NAMES (mixed, aurora, arch, wave)
     public static WrappedLayout fromName(String name) {
@@ -27,6 +29,7 @@ public enum WrappedLayout {
             case "rings" -> RINGS;
             case "portal", "arch" -> PORTAL;
             case "waves", "wave" -> WAVES;
+            case "blobs", "blob" -> BLOBS;
             default -> throw new IllegalArgumentException("unknown wrapped shape: " + name);
         };
     }
@@ -35,7 +38,7 @@ public enum WrappedLayout {
         if (this != AUTO) {
             return this;
         }
-        WrappedLayout[] catalogue = {RIBBONS, RIBBONS, RINGS, RINGS, WAVES, PORTAL};
+        WrappedLayout[] catalogue = {RIBBONS, RIBBONS, RINGS, RINGS, WAVES, PORTAL, BLOBS};
         return catalogue[Math.floorMod(seed, catalogue.length)];
     }
 }

@@ -32,6 +32,7 @@ final class CompositionFactory {
             case RINGS -> ringsComposition(random, aspect, baseStart, ribbons);
             case PORTAL -> portalComposition(random, baseStart, ribbons);
             case WAVES -> wavesComposition(random, baseStart, ribbons);
+            case BLOBS -> blobsComposition(random, aspect, baseStart, ribbons);
             case AUTO -> throw new IllegalArgumentException("AUTO must be resolved before generating a composition");
         }
         return List.copyOf(ribbons);
@@ -144,6 +145,92 @@ final class CompositionFactory {
                     intensity,
                     color,
                     1.0 - color));
+        }
+    }
+
+    private static void blobsComposition(
+            SplittableRandom random, double aspect, double baseStart, List<Ribbon> ribbons) {
+        int clusters = random.nextInt(1, 3);
+        double sharedIntensity = 0.85 + random.nextDouble(0.0, 0.15);
+        double colorBase = Math.clamp(baseStart * 0.4, 0.0, 0.08);
+
+        for (int c = 0; c < clusters && ribbons.size() < MAX_RIBBONS; c++) {
+            double anchorX = random.nextDouble(-aspect * 0.55, aspect * 0.55);
+            double anchorY = random.nextDouble(-0.48, 0.36);
+
+            int members = random.nextInt(2, 4);
+            double prevX = anchorX;
+            double prevY = anchorY;
+
+            for (int m = 0; m < members && ribbons.size() < MAX_RIBBONS; m++) {
+                double x;
+                double y;
+                if (m == 0) {
+                    x = anchorX;
+                    y = anchorY;
+                } else {
+                    double step = random.nextDouble(0.20, 0.34);
+                    double dir = random.nextDouble(0.0, TAU);
+                    x = prevX + Math.cos(dir) * step;
+                    y = prevY + Math.sin(dir) * step;
+                }
+
+                double baseRadius = random.nextDouble(0.14, 0.24) * (m == 0 ? 1.0 : random.nextDouble(0.72, 0.92));
+                double stretch = random.nextDouble(0.70, 1.90);
+                double radiusX = baseRadius * Math.sqrt(stretch);
+                double radiusY = baseRadius / Math.sqrt(stretch);
+                double intensity = sharedIntensity * (m == 0 ? 1.0 : random.nextDouble(0.75, 0.92));
+                double color = Math.clamp(colorBase + random.nextDouble(-0.02, 0.05), 0.0, 0.10);
+
+                ribbons.add(new BlobRibbon(
+                        x,
+                        y,
+                        radiusX,
+                        radiusY,
+                        random.nextDouble(0.0, TAU),
+                        random.nextDouble(0.06, 0.12),
+                        1.0,
+                        random.nextDouble(0.0, TAU),
+                        random.nextDouble(0.015, 0.035),
+                        2.0,
+                        random.nextDouble(0.0, TAU),
+                        intensity,
+                        color,
+                        1.0 - color));
+
+                prevX = x;
+                prevY = y;
+            }
+        }
+
+        if (random.nextDouble() < 0.50) {
+            addBlobSatellites(random, aspect, sharedIntensity, ribbons);
+        }
+    }
+
+    private static void addBlobSatellites(
+            SplittableRandom random, double aspect, double sharedIntensity, List<Ribbon> ribbons) {
+        int satellites = random.nextInt(1, 3);
+        for (int i = 0; i < satellites && ribbons.size() < MAX_RIBBONS; i++) {
+            double baseRadius = random.nextDouble(0.045, 0.10);
+            double stretch = random.nextDouble(0.80, 1.60);
+            double radiusX = baseRadius * Math.sqrt(stretch);
+            double radiusY = baseRadius / Math.sqrt(stretch);
+            ribbons.add(new BlobRibbon(
+                    random.nextDouble(-aspect * 0.60, aspect * 0.60),
+                    random.nextDouble(-0.55, 0.45),
+                    radiusX,
+                    radiusY,
+                    random.nextDouble(0.0, TAU),
+                    random.nextDouble(0.04, 0.08),
+                    1.0,
+                    random.nextDouble(0.0, TAU),
+                    random.nextDouble(0.01, 0.03),
+                    2.0,
+                    random.nextDouble(0.0, TAU),
+                    sharedIntensity * 0.70,
+                    0.0,
+                    1.0));
         }
     }
 

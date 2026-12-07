@@ -7,7 +7,9 @@ package academy.moodcover.wrapped;
  * the absolute distance to the ribbon centre line (or a large value where the ribbon does not exist). The renderer
  * turns that distance into a cross-section ramp: pale core, several spectral shells, then background.
  */
-sealed interface Ribbon permits ArcRibbon, WaveRibbon, ArchRibbon {
+sealed interface Ribbon permits ArcRibbon, WaveRibbon, ArchRibbon, BlobRibbon {
+
+    double HALO_REACH = 1.55;
 
     double distance(double px, double py);
 
@@ -18,4 +20,8 @@ sealed interface Ribbon permits ArcRibbon, WaveRibbon, ArchRibbon {
     double colorStart();
 
     double colorSpan();
+
+    default double haloReach() {
+        return HALO_REACH;
+    }
 }

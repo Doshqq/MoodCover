@@ -208,7 +208,8 @@ public final class WrappedRenderer {
         private void shadeRibbon(Ribbon ribbon, WrappedField.Sample sample, double ribbonIntensity, double tint) {
             double distance = ribbon.distance(sample.px(), sample.py());
             double halfWidth = ribbon.halfWidth() * params.softness();
-            if (!Double.isFinite(distance) || halfWidth <= 0.0 || distance > halfWidth * 1.55) {
+            double reach = ribbon.haloReach(); // ← new
+            if (!Double.isFinite(distance) || halfWidth <= 0.0 || distance > halfWidth * reach) {
                 return;
             }
 
@@ -216,10 +217,10 @@ public final class WrappedRenderer {
             for (int channel = 0; channel < CHANNELS; channel++) {
                 double channelDistance = distance + (channel - 1) * spread;
                 double across = Math.abs(channelDistance) / halfWidth;
-                if (across > 1.55) {
+                if (across > reach) {
                     continue;
                 }
-                double light = ribbonLight(across) * intensity * (1.0 - smoothstep(1.0, 1.55, across));
+                double light = ribbonLight(across) * intensity * (1.0 - smoothstep(1.0, reach, across));
                 double coreFraction = Math.clamp(CORE_FRACTION_BASE - halfWidth * CORE_FRACTION_THICKNESS, 0.10, 0.50);
                 double edge = Math.clamp((Math.min(across, 1.0) - coreFraction) / (1.0 - coreFraction), 0.0, 1.0);
                 double coordinate = Math.clamp(ribbon.colorStart() + edge * ribbon.colorSpan() + tint, 0.0, 1.0);
@@ -239,9 +240,8 @@ public final class WrappedRenderer {
         }
 
         private double ribbonLight(double across) {
-            double x = Math.min(across, 1.40);
-            double core = Math.exp(-Math.pow(x / 1.05, 6.0));
-            double halo = 0.10 * params.glow() * Math.exp(-Math.pow(x / 1.70, 2.0));
+            double core = Math.exp(-Math.pow(across / 1.05, 6.0));
+            double halo = 0.10 * params.glow() * Math.exp(-Math.pow(across / 1.70, 2.0));
             return core + halo;
         }
 
