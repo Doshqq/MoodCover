@@ -18,6 +18,7 @@ final class CompositionFactory {
 
     private static final double TAU = Math.PI * 2.0;
     private static final int MAX_RIBBONS = 8;
+    private static final int MAX_SURFACES = 12;
 
     private CompositionFactory() {}
 
@@ -30,6 +31,7 @@ final class CompositionFactory {
         switch (layout) {
             case RIBBONS -> ribbonsComposition(random, aspect, baseStart, ribbons);
             case RINGS -> ringsComposition(random, aspect, baseStart, ribbons);
+            case WHISPERS -> whisperComposition(random, aspect, ribbons);
             case PORTAL -> portalComposition(random, baseStart, ribbons);
             case WAVES -> wavesComposition(random, baseStart, ribbons);
             case BLOBS -> blobsComposition(random, aspect, baseStart, ribbons);
@@ -97,6 +99,40 @@ final class CompositionFactory {
         }
     }
 
+    private static void whisperComposition(SplittableRandom random, double aspect, List<Ribbon> ribbons) {
+        boolean mirrored = random.nextDouble() < 0.80;
+        int count = random.nextInt(3, 6);
+        double outer = random.nextDouble(0.40, 0.52);
+        double inner = outer * random.nextDouble(0.34, 0.46);
+        double stretch = random.nextDouble(0.95, 1.35);
+        double sigma = random.nextDouble(0.52, 0.68);
+        double tilt = random.nextDouble(-0.10, 0.10);
+        double asymmetry = random.nextDouble(0.22, 0.45);
+        double centerX = random.nextDouble(-0.05, 0.05) * aspect;
+        double centerY = mirrored ? random.nextDouble(-0.04, 0.04) : random.nextDouble(0.05, 0.30);
+        double thin = random.nextDouble(0.020, 0.030);
+        double thick = random.nextDouble(0.050, 0.066);
+        double peakLow = random.nextDouble(0.64, 0.72);
+        double peakHigh = random.nextDouble(0.76, 0.88);
+        int perStep = mirrored ? 2 : 1;
+
+        for (int i = 0; i < count && ribbons.size() + perStep <= MAX_SURFACES; i++) {
+            double k = (double) i / (count - 1);
+            double radius = inner + (outer - inner) * k;
+            double arc = sigma * (0.72 + 0.50 * k) * random.nextDouble(0.92, 1.08);
+            double width = (thin + (thick - thin) * Math.pow(k, 1.3)) * random.nextDouble(0.92, 1.08);
+            double peak = peakLow + (peakHigh - peakLow) * Math.pow(k, 0.85);
+            double x = centerX + random.nextDouble(-0.004, 0.004);
+
+            ribbons.add(new WhisperRibbon(
+                    x, centerY, radius * stretch, radius, -Math.PI / 2.0 + tilt, arc, width, peak, asymmetry));
+            if (mirrored) {
+                ribbons.add(new WhisperRibbon(
+                        x, centerY, radius * stretch, radius, Math.PI / 2.0 - tilt, arc, width, peak, asymmetry));
+            }
+        }
+    }
+
     private static void portalComposition(SplittableRandom random, double baseStart, List<Ribbon> ribbons) {
         double centerX = random.nextDouble(-0.14, 0.14);
         double centerY = random.nextDouble(0.02, 0.24);
@@ -108,7 +144,7 @@ final class CompositionFactory {
             double halfWidth = portalHalfWidth + i * 0.045;
             double halfHeight = portalHalfHeight + i * 0.05;
             double thickness = random.nextDouble(0.020, 0.042) * (i == 0 ? 1.15 : 0.75);
-            double intensity = 1.0 * Math.pow(0.52, i);
+            double intensity = Math.pow(0.52, i);
             double color = colorStart(baseStart, random);
             ribbons.add(
                     new ArchRibbon(centerX, centerY, halfWidth, halfHeight, thickness, intensity, color, 1.0 - color));
@@ -121,20 +157,34 @@ final class CompositionFactory {
 
     private static void wavesComposition(SplittableRandom random, double baseStart, List<Ribbon> ribbons) {
         double sharedSlope = random.nextDouble(-0.42, 0.42);
-        int count = random.nextInt(2, 4);
-        double[] bases = count == 2
-                ? new double[] {random.nextDouble(-0.36, -0.12), random.nextDouble(0.12, 0.36)}
-                : new double[] {
-                    random.nextDouble(-0.36, -0.14), random.nextDouble(-0.04, 0.04), random.nextDouble(0.14, 0.36)
-                };
+        boolean mirror = random.nextDouble() < 0.50;
+        boolean metallic = random.nextDouble() < 0.55;
+        double sharedHighlight = random.nextDouble(-0.30, 0.30);
+
+        double[] bases;
+        if (mirror) {
+            bases = random.nextBoolean()
+                    ? new double[] {random.nextDouble(0.10, 0.22)}
+                    : new double[] {random.nextDouble(0.10, 0.20), random.nextDouble(0.28, 0.42)};
+        } else {
+            int count = random.nextInt(2, 4);
+            bases = count == 2
+                    ? new double[] {random.nextDouble(-0.36, -0.12), random.nextDouble(0.12, 0.36)}
+                    : new double[] {
+                        random.nextDouble(-0.36, -0.14), random.nextDouble(-0.04, 0.04), random.nextDouble(0.14, 0.36)
+                    };
+        }
 
         for (int i = 0; i < bases.length && ribbons.size() < MAX_RIBBONS; i++) {
-            double thickness = random.nextDouble(0.065, 0.135);
+            double thickness = metallic ? random.nextDouble(0.085, 0.160) : random.nextDouble(0.065, 0.135);
             double intensity = 0.72 + random.nextDouble(0.0, 0.3);
             double color = colorStart(baseStart, random);
-            ribbons.add(new WaveRibbon(
+            double slope = mirror ? sharedSlope : sharedSlope + random.nextDouble(-0.10, 0.10);
+            double metal = metallic ? random.nextDouble(0.60, 1.0) : 0.0;
+            double highlight = mirror ? sharedHighlight : sharedHighlight + random.nextDouble(-0.08, 0.08);
+            WaveRibbon wave = new WaveRibbon(
                     bases[i],
-                    sharedSlope + random.nextDouble(-0.10, 0.10),
+                    slope,
                     random.nextDouble(0.030, 0.090),
                     random.nextDouble(0.70, 1.60),
                     random.nextDouble(0.0, 1.0),
@@ -144,7 +194,13 @@ final class CompositionFactory {
                     thickness,
                     intensity,
                     color,
-                    1.0 - color));
+                    1.0 - color,
+                    metal,
+                    highlight);
+            ribbons.add(wave);
+            if (mirror && ribbons.size() < MAX_RIBBONS) {
+                ribbons.add(wave.mirrored());
+            }
         }
     }
 
@@ -276,6 +332,8 @@ final class CompositionFactory {
         double intensity = dominant ? 1.0 : random.nextDouble(0.62, 0.88);
         double color = colorStart(baseStart, random);
         double colorSpan = 1.0 - color;
+        double metal = random.nextDouble() < 0.25 ? random.nextDouble(0.4, 0.9) : 0.0;
+        double highlight = random.nextDouble(-0.30, 0.30);
 
         ribbons.add(new WaveRibbon(
                 base,
@@ -289,7 +347,9 @@ final class CompositionFactory {
                 thickness,
                 intensity,
                 color,
-                colorSpan));
+                colorSpan,
+                metal,
+                highlight));
 
         if (random.nextDouble() < 0.55 && ribbons.size() < MAX_RIBBONS) {
             double echoBase = base + (random.nextBoolean() ? 1.0 : -1.0) * random.nextDouble(0.09, 0.17);
@@ -305,7 +365,9 @@ final class CompositionFactory {
                     thickness * 0.62,
                     intensity * 0.42,
                     color,
-                    colorSpan));
+                    colorSpan,
+                    metal * 0.5,
+                    highlight));
         }
     }
 

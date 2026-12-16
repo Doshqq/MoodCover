@@ -63,12 +63,13 @@ public final class CommandLineArgs implements Callable<Integer> {
 
     @Option(
             names = {"--shape", "--composition"},
-            description = "Композиция (wrapped): auto, ribbons, rings, portal, waves, blobs")
+            description = "Композиция (wrapped): auto, ribbons, rings, whispers, portal, waves, blobs")
     private @Nullable String shape;
 
     @Option(
             names = "--gradient",
-            description = "Градиент (wrapped): auto, spectral, cobalt, violet, ice, aurora, lime, ember, dusk, candy")
+            description =
+                    "Градиент (wrapped): auto, spectral, sonar, cobalt, violet, ice, aurora, lime, ember, dusk, candy")
     private @Nullable String gradient;
 
     @Option(names = "--grain", description = "Зерно (wrapped), 0..0.25")

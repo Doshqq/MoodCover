@@ -30,6 +30,16 @@ public final class WrappedRenderer {
     private static final double CHANNEL_SPREAD = 0.018;
     private static final double CORE_FRACTION_BASE = 0.52;
     private static final double CORE_FRACTION_THICKNESS = 2.8;
+    private static final double DEPTH_REFERENCE = 0.08;
+    private static final double DEPTH_MIN = 0.40;
+    private static final double DEPTH_SKIP = 0.55;
+    private static final double METAL_SIDE_SHIFT = 0.07;
+    private static final double METAL_REFLECTION = 0.22;
+    private static final double SURFACE_FLOOR = 0.05;
+    private static final double SURFACE_FADE = 0.22;
+    private static final double SURFACE_MIN = 1e-3;
+    private static final double SURFACE_TINT = 1.6;
+    private static final double SURFACE_DISPERSION = 0.5;
     private static final double VIGNETTE_X = 0.56;
     private static final double VIGNETTE_Y = 0.64;
     private static final double VIGNETTE_INNER = 0.30;
@@ -167,6 +177,7 @@ public final class WrappedRenderer {
         private final WrappedGradient gradient;
         private final WrappedField field;
         private final List<Ribbon> ribbons;
+        private final List<FieldRibbon> surfaces;
         private final double spread;
         private final double[] value = new double[CHANNELS];
 
@@ -176,7 +187,12 @@ public final class WrappedRenderer {
             this.params = config.look().params();
             this.gradient = config.effectiveGradient();
             this.field = new WrappedField(config);
-            this.ribbons = field.ribbons();
+            List<Ribbon> all = field.ribbons();
+            this.ribbons = all.stream().filter(r -> !(r instanceof FieldRibbon)).toList();
+            this.surfaces = all.stream()
+                    .filter(FieldRibbon.class::isInstance)
+                    .map(FieldRibbon.class::cast)
+                    .toList();
             this.spread = params.dispersion() * CHANNEL_SPREAD;
         }
 
@@ -194,6 +210,9 @@ public final class WrappedRenderer {
             for (Ribbon ribbon : ribbons) {
                 shadeRibbon(ribbon, sample, ribbonIntensity, tint);
             }
+            if (!surfaces.isEmpty()) {
+                shadeSurfaces(sample, ribbonIntensity, tint);
+            }
 
             double ambient = AMBIENT * params.intensity() * (0.35 + 0.65 * sample.volume());
             double ambientTint = 0.18 + sample.tint() * 0.10;
@@ -205,27 +224,73 @@ public final class WrappedRenderer {
             return pack(display(value[0] * vignette), display(value[1] * vignette), display(value[2] * vignette));
         }
 
+        private void shadeSurfaces(WrappedField.Sample sample, double ribbonIntensity, double tint) {
+            double sum = 0.0;
+            for (FieldRibbon surface : surfaces) {
+                double h = surface.height(sample.px(), sample.py(), params.softness());
+                sum += h * h * h;
+            }
+            double height = Math.min(1.0, Math.cbrt(sum));
+            if (height < SURFACE_MIN) {
+                return;
+            }
+            double light = smoothstep(SURFACE_FLOOR, SURFACE_FADE, height) * ribbonIntensity;
+            for (int channel = 0; channel < CHANNELS; channel++) {
+                double coordinate = 1.0 - height + tint * SURFACE_TINT + (channel - 1) * spread * SURFACE_DISPERSION;
+                value[channel] += gradient.sampleChannel(Math.clamp(coordinate, 0.0, 1.0), channel) * light;
+            }
+        }
+
         private void shadeRibbon(Ribbon ribbon, WrappedField.Sample sample, double ribbonIntensity, double tint) {
-            double distance = ribbon.distance(sample.px(), sample.py());
-            double halfWidth = ribbon.halfWidth() * params.softness();
-            double reach = ribbon.haloReach(); // ← new
+            SignedRibbon signed = ribbon instanceof SignedRibbon s ? s : null;
+            double signedDistance = signed != null
+                    ? signed.signedDistance(sample.px(), sample.py())
+                    : ribbon.distance(sample.px(), sample.py());
+            double distance = Math.abs(signedDistance);
+            double baseWidth = ribbon.halfWidth();
+            double halfWidth = baseWidth * params.softness();
+            double reach = ribbon.haloReach();
             if (!Double.isFinite(distance) || halfWidth <= 0.0 || distance > halfWidth * reach) {
                 return;
             }
 
+            double metal = signed != null ? signed.metal() : 0.0;
+            double highlight = signed != null ? signed.highlight() : 0.0;
+
+            double depth = Math.clamp(baseWidth / DEPTH_REFERENCE, DEPTH_MIN, 1.0);
+            double skip = (1.0 - depth) * DEPTH_SKIP;
+
             double intensity = ribbonIntensity * ribbon.intensity();
+            double coreFraction = Math.clamp(CORE_FRACTION_BASE - halfWidth * CORE_FRACTION_THICKNESS, 0.10, 0.50);
             for (int channel = 0; channel < CHANNELS; channel++) {
-                double channelDistance = distance + (channel - 1) * spread;
-                double across = Math.abs(channelDistance) / halfWidth;
+                double side = (signedDistance + (channel - 1) * spread) / halfWidth;
+                double across = Math.abs(side);
                 if (across > reach) {
                     continue;
                 }
                 double light = ribbonLight(across) * intensity * (1.0 - smoothstep(1.0, reach, across));
-                double coreFraction = Math.clamp(CORE_FRACTION_BASE - halfWidth * CORE_FRACTION_THICKNESS, 0.10, 0.50);
-                double edge = Math.clamp((Math.min(across, 1.0) - coreFraction) / (1.0 - coreFraction), 0.0, 1.0);
-                double coordinate = Math.clamp(ribbon.colorStart() + edge * ribbon.colorSpan() + tint, 0.0, 1.0);
+                double profile = Math.clamp((Math.min(across, 1.0) - coreFraction) / (1.0 - coreFraction), 0.0, 1.0);
+                double shift = 0.0;
+                if (metal > 0.0) {
+                    double tube = metalProfile(Math.clamp(side, -1.0, 1.0), highlight);
+                    profile += (tube - profile) * metal;
+                    shift = side < 0.0 ? 0.0 : METAL_SIDE_SHIFT * metal;
+                }
+                double coordinate = Math.clamp(
+                        ribbon.colorStart() + (skip + profile * (1.0 - skip)) * ribbon.colorSpan() + tint + shift,
+                        0.0,
+                        1.0);
                 value[channel] += gradient.sampleChannel(coordinate, channel) * light;
             }
+        }
+
+        private static double metalProfile(double side, double highlight) {
+            double rel = side - highlight;
+            double e = rel < 0.0 ? -rel / (1.0 + highlight) : rel / (1.0 - highlight);
+            e = Math.clamp(e, 0.0, 1.0);
+            e = rel < 0.0 ? Math.pow(e, 0.72) : Math.pow(e, 1.40);
+            double reflection = METAL_REFLECTION * Math.sin(2.0 * Math.PI * e * e) * (1.0 - e);
+            return Math.clamp(e + reflection, 0.0, 1.0);
         }
 
         private double vignette(double nx, double ny) {

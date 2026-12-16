@@ -146,11 +146,27 @@ public final class WrappedGradient {
             stop(0.80, 0xB84DFF),
             stop(1.00, 0x3A0C4A));
 
+    /** Amber crest -> pale mint -> olive green -> sky -> periwinkle -> violet -> dark. */
+    public static final WrappedGradient SONAR = new WrappedGradient(
+            "sonar",
+            stop(0.00, 0xEECE83),
+            stop(0.07, 0xFFBB47),
+            stop(0.18, 0x9ECDA4),
+            stop(0.32, 0x5C7828),
+            stop(0.48, 0x7DADDE),
+            stop(0.64, 0x5456D3),
+            stop(0.80, 0x383184),
+            stop(0.91, 0x24213D),
+            stop(1.00, 0x14121F));
+
     /** Sentinel: the seed picks one concrete ramp for the whole composition. Never sampled directly. */
     public static final WrappedGradient AUTO = new WrappedGradient("auto", stop(0.0, 0x000000), stop(1.0, 0x000000));
 
-    private static final WrappedGradient[] VALUES = {SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY};
-    private static final WrappedGradient[] ALL = {AUTO, SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY
+    private static final WrappedGradient[] VALUES = {
+        SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY, SONAR
+    };
+    private static final WrappedGradient[] ALL = {
+        AUTO, SPECTRAL, AURORA, LIME, EMBER, COBALT, VIOLET, ICE, DUSK, CANDY, SONAR
     };
 
     public String key() {
