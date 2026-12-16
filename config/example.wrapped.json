@@ -2,11 +2,11 @@
   "width": 1080,
   "height": 1920,
   "threads": 8,
-  "seed": 10,
+  "seed": 17,
   "output": "wrapped.png",
 
   "shape": "auto",
-  "gradient": "spectral",
+  "gradient": "auto",
 
   "grain": 0.235,
   "glow": 1.25,
