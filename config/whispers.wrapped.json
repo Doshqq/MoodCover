@@ -2,7 +2,7 @@
   "width": 1080,
   "height": 1920,
   "threads": 8,
-  "seed": 90,
+  "seed": 28,
   "output": "wrapped.png",
 
   "shape": "whispers",

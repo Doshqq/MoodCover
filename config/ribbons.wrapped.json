@@ -2,7 +2,7 @@
   "width": 1080,
   "height": 1920,
   "threads": 16,
-  "seed": 28,
+  "seed": 25,
   "output": "wrapped.png",
 
   "shape": "ribbons",

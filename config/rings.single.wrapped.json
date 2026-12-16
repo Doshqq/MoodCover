@@ -6,7 +6,7 @@
   "output": "wrapped.png",
 
   "shape": "rings",
-  "gradient": "violet",
+  "gradient": "ember",
 
   "grain": 0.235,
   "glow": 0.85,
