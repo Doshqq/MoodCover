@@ -88,6 +88,7 @@ build/install/mood-cover/bin/mood-cover wrapped --config config/example.wrapped.
 | `rings` | Дуги вокруг случайного фокуса; фокус может быть вне кадра, дуги — полными или разорванными |
 | `portal` | Арка/портал случайного размера и смещения с концентрическими эхо |
 | `waves` | 2–3 связанные волны с общим наклоном, но разными базами и толщиной |
+| `whispers` | Мягкие вложенные арки вокруг общего центра (зеркально сверху и снизу), как рябь после капли; красятся как height map. |
 | `blobs` | 1–2 кластера связанных пятен (2–3 члена цепочкой) + редкие спутники; мягкое свечение через увеличенный halo |
 
 [*] - В ribbons каждая “семья” с вероятностью 0.28 становится arc-семейством: CompositionFactory.java:39-49
@@ -97,7 +98,7 @@ build/install/mood-cover/bin/mood-cover wrapped --config config/example.wrapped.
 
 ### Градиенты
 
-`--gradient auto | spectral | cobalt | violet | ice | aurora | lime | ember | dusk | candy`
+`--gradient auto | spectral | cobalt | violet | ice | aurora | lime | ember | dusk | candy | sonar`
 
 По умолчанию используется `auto`: seed выбирает одну рампу из таблицы ниже
 для всей композиции, поэтому разные seed могут отличаться не только
@@ -119,6 +120,7 @@ wheel. Поэтому палитры читаются как материалы:
 | `ice` | белый → палево-голубой → циан → синий → тёмно-синий |
 | `dusk` | палевый персик → роза → маджента → фиолетовый → тёмно-фиолетовый |
 | `candy` | палево-розовый → хот-пинк → коралл → оранжевый → фиолетовый |
+| `sonar` | янтарный → мятный → оливковый → небесный → сине-фиолетовый → тёмный |
 
 У каждой ленты свой старт внутри этой шкалы (по seed), поэтому в одной
 композиции ядра могут быть и белыми, и голубыми, и циановыми.
@@ -143,17 +145,17 @@ wheel. Поэтому палитры читаются как материалы:
 
 Картинки ниже уменьшены до 720×1280; команда выше генерирует 1080×1920.
 
-| Ribbons (auto, seed 0) | Rings (auto, seed 9) |
+| Ribbons (seed 0) | Rings (seed 43) |
 |---|---|
 | ![Ribbons](examples/wrapped-ribbons.png) | ![Rings](examples/wrapped-rings.png) |
 
-| Portal (auto, seed 5) | Waves (auto, seed 4) |
+| Portal (seed 5) | Waves (seed 20) |
 |---|---|
 | ![Portal](examples/wrapped-portal.png) | ![Waves](examples/wrapped-waves.png) |
 
-| Blobs (auto, seed 55): |
-| --- |
-| ![Blobs](examples/wrapped-blobs.png) |
+| Whispers (seed 15) | Blobs (seed 30) |
+|---|---|
+| ![Whispers](examples/wrapped-whispers.png) | ![Blobs](examples/wrapped-blobs.png) |
 
 Палитра `ice` на волнах (`--composition waves --gradient ice --seed 7`):
 
