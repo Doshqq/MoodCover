@@ -223,7 +223,7 @@ class WrappedRendererTest {
         assertThat(json.width()).isEqualTo(1080);
         assertThat(json.height()).isEqualTo(1920);
         assertThat(json.shape()).isEqualTo("auto");
-        assertThat(json.gradient()).isEqualTo("spectral");
+        assertThat(json.gradient()).isEqualTo("auto");
     }
 
     @Test
